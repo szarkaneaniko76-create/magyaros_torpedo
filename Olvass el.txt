@@ -1,0 +1,40 @@
+BIRODALMI TORPEDÓ – MAGYAR (Helyesírási gyakorlójáték)
+=======================================================
+
+Ötletgazda: Szarkáné Farkas Anikó (AI segítségével készült)
+Licenc: CC BY-NC-ND 4.0
+https://creativecommons.org/licenses/by-nc-nd/4.0/deed.hu
+
+Licencfeltételek (röviden):
+- Ingyenesen használható és a szerző megnevezésével megosztható (különösen oktatási / tanórai célra).
+- Nem módosítható (a játék és a hozzá tartozó anyagok változatlan formában terjesztendők).
+- Kereskedelmi célra nem használható.
+
+A JÁTÉK HASZNÁLATA
+-------------------
+A játék alapértelmezésben diákmódban (önálló gyakorlás) indul: a tanuló rákattint egy mezőre, és a felugró ablakba be kell írnia a helyesen leírt szót a tüzeléshez.
+
+A böngészőben futó statikus játék (index.html, style.css és az images/ mappa) telepítés nélkül indítható online (pl. GitHub Pages-en) vagy helyben a számítógépen.
+
+1. Játékmódok (a "Beállítások" gomb alatt):
+   - Önálló gyakorlás (alapértelmezett diákmód): a mezőre kattintva felugrik egy ablak, ahová be kell írni a helyesen leírt szót. Beállítható, hogy a program megkülönböztesse-e a kis- és nagybetűt.
+   - Gyakorlás a tanárral: a kártyákra kattintva azonnal történik a lövés (szóbeli felelet vagy közös megbeszélés alapján). Jobb kattintással a kártyán megjelenik a helyes megoldás is.
+
+2. Tábla mérete és flotta:
+   - Választható méretek: 5×4, 6×4, 6×5, 7×5.
+   - Választható flottasűrűség: Kevés hajó, Normál flotta, Sok hajó.
+
+SZÓLISTÁK KEZELÉSE ÉS MENTETT FÁJLOK BETÖLTÉSE ("Szólisták" gomb)
+-------------------------------------------------------------------
+- Minden szópár külön szövegdobozban szerkeszthető (legfeljebb 255 karakter):
+  1. oszlop: hiányos szó (ez jelenik meg a kártyán, pl. ha...ó vagy meg...ön)
+  2. oszlop: helyesen leírt szó (ez az ellenőrzés alapja, pl. hajó vagy megjön)
+- A program a listában szereplő szavakból véletlenszerűen, keverve húz ki feladványokat.
+- Több elnevezett szólista is menthető és visszatölthető ("+ Új lista névvel", "Átnevezés", "Lista törlése").
+- A beépített demók között megtalálható a 32 szavas „j” betű pótlásához készült lista, valamint a hosszú mássalhangzók gyakorlásához készült demólista is ("Alap demók visszaállítása" gomb), és bármikor üresre törölhető a táblázat ("Összes sor törlése").
+- A listák CSV-fájlba is menthetők ("CSV mentés") és onnan visszatölthetők ("CSV betöltés").
+
+HASZNÁLAT GITHUBRÓL MENTETT SZÓLISTAFÁJLLAL
+---------------------------------------------
+- Ha a játék fent van GitHub Pages-en, a teljes játék letöltése nélkül is játszhatsz: megnyitod a webes játékot a böngészőben, rákattintasz a "Szólisták" gombra, majd a "CSV betöltés" gombbal kiválasztod a gépedre lementett szólistafájlt (megjegyzés: a program a pontosvesszős/vesszős/tabulátoros `.csv` vagy `.txt` fájlt tudja beolvasni; ha a fájlodnak más kiterjesztése van, érdemes `.csv` vagy `.txt` formátumban menteni vagy átnevezni).
+- A betöltött szavak azonnal megjelennek a szerkesztőben, és mentés után már azokkal indul a csata, anélkül hogy a teljes játékfájlokat le kellene tölteni.

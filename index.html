@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Birodalmi Torpedó – Magyar (Helyesírás)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <h1>Birodalmi Torpedó – Magyar</h1>
+    <div class="stats">
+      <span class="pill" id="st-hits">Találatok: 0 / 12</span>
+      <span class="pill" id="st-shots">Lövések: 0</span>
+      <span class="pill" id="st-playmode">Önálló gyakorlás (diákmód)</span>
+      <span class="pill" id="st-board">5×4 • Normál flotta</span>
+      <span class="pill" id="st-words">Demó – „j” betű pótlása (32 szó)</span>
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-wordlist">📝 Szólisták</button>
+      <button type="button" id="btn-settings">⚙️ Beállítások</button>
+      <button type="button" id="btn-sound">🔊 Hang: BE</button>
+      <button type="button" id="btn-reveal">👁️ Megoldás</button>
+      <button type="button" class="primary" id="btn-new">🔄 Új csata</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <!-- 1. RÉTEG: Háttér -->
+    <img class="bg-layer" src="images/hatter.png" alt="" onerror="this.style.display='none'" />
+
+    <!-- Oszlop- és sorfejlécek -->
+    <div class="headers-layer" id="headers-layer"></div>
+
+    <!-- 2. RÉTEG: Hajók -->
+    <div class="board-box" id="ships-layer"></div>
+
+    <!-- 3. RÉTEG: Takaró kártyák -->
+    <div class="board-box" id="cards-layer"></div>
+
+    <!-- Felvillanó robbanás -->
+    <div class="board-box" id="fx-layer"></div>
+
+    <!-- Győzelem -->
+    <div id="victory-screen">
+      <h2>GYŐZELEM!</h2>
+      <p id="victory-info"></p>
+      <button type="button" class="primary" id="btn-victory-new">🔄 Új csata</button>
+    </div>
+  </div>
+
+  <footer class="footer-bar">
+    <span id="hint-text">Kattints egy mezőre, és írd be a helyesen leírt szót a tüzeléshez!</span>
+    <span class="credits">
+      Ötletgazda: Szarkáné Farkas Anikó (AI segítségével készült) •
+      Licenc: <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.hu" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>
+      (Ingyenesen használható és a szerző megnevezésével megosztható, nem módosítható, kereskedelmi célra nem használható)
+    </span>
+  </footer>
+
+  <!-- Önálló gyakorlás válaszbeíró felugró ablaka -->
+  <div id="solo-modal">
+    <div class="solo-panel" id="solo-panel">
+      <div class="solo-coord" id="solo-coord">A1 MEZŐ</div>
+      <div class="solo-question" id="solo-question">ha...ó</div>
+      <input type="text" maxlength="255" class="solo-text-input" id="solo-input" placeholder="Írd be a helyes szót..." autocomplete="off" />
+      <div class="solo-feedback" id="solo-feedback"></div>
+      <div class="solo-actions">
+        <button type="button" id="solo-cancel">Mégse</button>
+        <button type="button" class="primary" id="solo-submit">Tüzelés!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Beállítások ablak -->
+  <div id="settings-modal">
+    <div class="modal-panel">
+      <h2>Beállítások</h2>
+
+      <div class="field">
+        <label class="field-title" for="cfg-playmode">Játékmód</label>
+        <select id="cfg-playmode">
+          <option value="solo" selected>Önálló gyakorlás / diákmód (be kell írni a helyes szót)</option>
+          <option value="teacher">Gyakorlás a tanárral (kattintásra azonnal lő)</option>
+        </select>
+      </div>
+
+      <div class="two-cols">
+        <div class="field">
+          <label class="field-title" for="cfg-board">Tábla mérete</label>
+          <select id="cfg-board">
+            <option value="5x4" selected>5 × 4 (A1–E4, alap)</option>
+            <option value="6x4">6 × 4 (A1–F4)</option>
+            <option value="6x5">6 × 5 (A1–F5)</option>
+            <option value="7x5">7 × 5 (A1–G5, max.)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-title" for="cfg-density">Hajók száma</label>
+          <select id="cfg-density">
+            <option value="few">Kevés hajó</option>
+            <option value="normal" selected>Normál flotta</option>
+            <option value="many">Sok hajó</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fleet-preview" id="fleet-preview"></div>
+
+      <div class="field">
+        <label class="field-title" for="cfg-case">Önálló beírásnál kis-/nagybetű érzékenység</label>
+        <select id="cfg-case">
+          <option value="insensitive" selected>Kis- és nagybetűt nem különbözteti meg (ajánlott)</option>
+          <option value="sensitive">Pontos kis-/nagybetű egyezés szükséges</option>
+        </select>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel">Mégse</button>
+        <button type="button" class="primary" id="btn-save">Mentés és új csata</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Szólisták és szerkesztő ablak -->
+  <div id="wordlist-modal">
+    <div class="wl-panel">
+      <div class="wl-header-row">
+        <h2>Szólisták kezelése és szerkesztése</h2>
+        <span class="wl-status" id="wl-count-label">32 szó</span>
+      </div>
+
+      <!-- Mentett szólisták választó és kezelő sáv -->
+      <div class="wl-sets-bar">
+        <label for="wl-set-select">Mentett lista:</label>
+        <select id="wl-set-select"></select>
+        <button type="button" id="btn-set-new">➕ Új lista névvel</button>
+        <button type="button" id="btn-set-rename">✏️ Átnevezés</button>
+        <button type="button" class="danger" id="btn-set-delete">🗑️ Lista törlése</button>
+      </div>
+
+      <div class="wl-sub">
+        Minden szónak külön szövegdoboza van (max. 255 karakter). A program véletlenszerűen húzza ki a szavakat az aktív listából. A mentett szólistáidat a böngésző megőrzi, és CSV-fájlba is kimentheted vagy onnan betöltheted.
+      </div>
+
+      <div class="wl-col-titles">
+        <span>#</span>
+        <span>Hiányos szó (kártyán látszik)</span>
+        <span>Helyesen leírt szó (megoldás)</span>
+        <span></span>
+      </div>
+
+      <div class="wl-rows-box" id="wl-rows-box"></div>
+
+      <div class="wl-toolbar">
+        <div class="wl-left-tools">
+          <button type="button" id="btn-wl-add">+ Új sor</button>
+          <button type="button" id="btn-wl-add10">+10 sor</button>
+          <button type="button" class="danger" id="btn-wl-clear">🧹 Összes sor törlése</button>
+          <button type="button" id="btn-wl-demo">↩️ Alap demók visszaállítása</button>
+          <button type="button" id="btn-wl-export">⬇️ CSV mentés</button>
+          <button type="button" id="btn-wl-import">⬆️ CSV betöltés</button>
+          <input type="file" id="wl-file-input" accept=".csv,.txt,text/csv,text/plain" style="display:none;" />
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-wl-cancel">Mégse</button>
+        <button type="button" class="primary" id="btn-wl-save">Aktív lista mentése és új csata</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ALL_COL_LETTERS = ["A", "B", "C", "D", "E", "F", "G"];
+      var MAX_WORD_LEN = 255;
+      var SETS_STORAGE_KEY = "birodalmi_torpedo_magyar_sets_v3";
+      var DEMO_J_ID = "demo_j_32";
+      var DEMO_LONG_CONS_ID = "demo_long_cons_24";
+
+      var FLEET_PRESETS = {
+        "5x4": {
+          cols: 5, rows: 4,
+          few:    { s22: 1, s21: 1, s11: 3 },
+          normal: { s22: 1, s21: 2, s11: 4 },
+          many:   { s22: 1, s21: 3, s11: 4 }
+        },
+        "6x4": {
+          cols: 6, rows: 4,
+          few:    { s22: 1, s21: 2, s11: 3 },
+          normal: { s22: 1, s21: 3, s11: 4 },
+          many:   { s22: 1, s21: 4, s11: 5 }
+        },
+        "6x5": {
+          cols: 6, rows: 5,
+          few:    { s22: 1, s21: 2, s11: 5 },
+          normal: { s22: 1, s21: 4, s11: 5 },
+          many:   { s22: 1, s21: 5, s11: 7 }
+        },
+        "7x5": {
+          cols: 7, rows: 5,
+          few:    { s22: 1, s21: 3, s11: 5 },
+          normal: { s22: 1, s21: 4, s11: 8 },
+          many:   { s22: 1, s21: 6, s11: 8 }
+        }
+      };
+
+      var DENSITY_LABELS = {
+        few: "Kevés hajó",
+        normal: "Normál flotta",
+        many: "Sok hajó"
+      };
+
+      var IMAGE_POOLS = {
+        "1x1": ["1x1_01.png", "1x1_02.png", "1x1_03.png", "1x1_04.png", "1x1_05.png"],
+        "2x1": ["2x1_01.png", "2x1_02.png", "2x1_03.png", "2x1_04.png", "2x1_05.png"],
+        "2x2": ["2x2_01.png", "2x2_02.png", "2x2_03.png", "2x2_04.png", "2x2_05.png"]
+      };
+
+      var DEFAULT_J_DEMO_WORDS = [
+        { missing: "ha...ó", correct: "hajó" },
+        { missing: "to...ás", correct: "tojás" },
+        { missing: "bo...t", correct: "bojt" },
+        { missing: "muszá...", correct: "muszáj" },
+        { missing: "se...t", correct: "sejt" },
+        { missing: "re...tély", correct: "rejtély" },
+        { missing: "á...ul", correct: "ájul" },
+        { missing: "fá...ik", correct: "fájik" },
+        { missing: "fe...t", correct: "fejt" },
+        { missing: "ha...t", correct: "hajt" },
+        { missing: "ra...zol", correct: "rajzol" },
+        { missing: "vár...a", correct: "várja" },
+        { missing: "vár...on", correct: "várjon" },
+        { missing: "hív...a", correct: "hívja" },
+        { missing: "te...föl", correct: "tejföl" },
+        { missing: "sa...t", correct: "sajt" },
+        { missing: "a...tó", correct: "ajtó" },
+        { missing: "ba...usz", correct: "bajusz" },
+        { missing: "papagá...", correct: "papagáj" },
+        { missing: "bú...ik", correct: "bújik" },
+        { missing: "ú...ság", correct: "újság" },
+        { missing: "i...ed", correct: "ijed" },
+        { missing: "szom...as", correct: "szomjas" },
+        { missing: "é...szaka", correct: "éjszaka" },
+        { missing: "fe...edelem", correct: "fejedelem" },
+        { missing: "...áték", correct: "játék" },
+        { missing: "...égcsap", correct: "jégcsap" },
+        { missing: "...uhász", correct: "juhász" },
+        { missing: "...ószág", correct: "jószág" },
+        { missing: "...elmez", correct: "jelmez" },
+        { missing: "...egyzet", correct: "jegyzet" },
+        { missing: "ma...om", correct: "majom" }
+      ];
+
+      var DEFAULT_LONG_CONS_WORDS = [
+        { missing: "meg...ön", correct: "megjön" },
+        { missing: "fú...on", correct: "fújjon" },
+        { missing: "cse...en", correct: "cseppen" },
+        { missing: "szá...al", correct: "szállal" },
+        { missing: "le...en", correct: "lebben" },
+        { missing: "re...en", correct: "rebben" },
+        { missing: "csö...en", correct: "csöppen" },
+        { missing: "fü...ön", correct: "függjön" },
+        { missing: "vá...on", correct: "várjon" },
+        { missing: "hí...on", correct: "hívjon" },
+        { missing: "szá...on", correct: "szálljon" },
+        { missing: "ke...en", correct: "kellen" },
+        { missing: "o...an", correct: "olyan" },
+        { missing: "a...i", correct: "annyi" },
+        { missing: "me...i", correct: "mennyi" },
+        { missing: "va...al", correct: "vassal" },
+        { missing: "ké...el", correct: "késsel" },
+        { missing: "tü...el", correct: "tűzzel" },
+        { missing: "vi...el", correct: "vízzel" },
+        { missing: "mé...el", correct: "mézzel" },
+        { missing: "szé...el", correct: "széllel" },
+        { missing: "fö...el", correct: "földdel" },
+        { missing: "ká...al", correct: "káddal" },
+        { missing: "bo...al", correct: "bottal" }
+      ];
+
+      function cloneWords(arr) {
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+          out.push({
+            missing: String(arr[i].missing || "").slice(0, MAX_WORD_LEN),
+            correct: String(arr[i].correct || "").slice(0, MAX_WORD_LEN)
+          });
+        }
+        return out;
+      }
+
+      function buildDefaultDemoSets() {
+        return [
+          {
+            id: DEMO_J_ID,
+            name: "Demó – „j” betű pótlása",
+            words: cloneWords(DEFAULT_J_DEMO_WORDS)
+          },
+          {
+            id: DEMO_LONG_CONS_ID,
+            name: "Demó – Hosszú mássalhangzók",
+            words: cloneWords(DEFAULT_LONG_CONS_WORDS)
+          }
+        ];
+      }
+
+      function createDefaultStore() {
+        return {
+          activeId: DEMO_J_ID,
+          sets: buildDefaultDemoSets()
+        };
+      }
+
+      function loadStore() {
+        try {
+          var raw = localStorage.getItem(SETS_STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
+              var validSets = [];
+              for (var i = 0; i < parsed.sets.length; i++) {
+                var s = parsed.sets[i];
+                if (s && s.id && s.name && Array.isArray(s.words)) {
+                  validSets.push({
+                    id: String(s.id),
+                    name: String(s.name),
+                    words: cloneWords(s.words)
+                  });
+                }
+              }
+              if (validSets.length > 0) {
+                var actId = String(parsed.activeId || validSets[0].id);
+                var exists = validSets.some(function (x) { return x.id === actId; });
+                return {
+                  activeId: exists ? actId : validSets[0].id,
+                  sets: validSets
+                };
+              }
+            }
+          }
+        } catch (e) {}
+        return createDefaultStore();
+      }
+
+      function saveStore(st) {
+        try {
+          localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(st));
+        } catch (e) {}
+      }
+
+      var wordStore = loadStore();
+
+      function getActiveSet() {
+        for (var i = 0; i < wordStore.sets.length; i++) {
+          if (wordStore.sets[i].id === wordStore.activeId) {
+            return wordStore.sets[i];
+          }
+        }
+        return wordStore.sets[0];
+      }
+
+      // Alapértelmezésben diákmódban (önálló gyakorlás) indul
+      var cfg = {
+        playMode: "solo",
+        boardKey: "5x4",
+        density: "normal",
+        caseMode: "insensitive"
+      };
+
+      var soundEnabled = true;
+      var audioCtx = null;
+      var currentShips = [];
+      var cardElements = [];
+      var shotsCount = 0;
+      var roundEnded = false;
+      var activeSoloTarget = null;
+
+      function getCurrentDims() {
+        var p = FLEET_PRESETS[cfg.boardKey] || FLEET_PRESETS["5x4"];
+        return { cols: p.cols, rows: p.rows, counts: p[cfg.density] || p.normal };
+      }
+
+      function buildFleetList(counts) {
+        var list = [];
+        for (var i = 0; i < counts.s22; i++) {
+          list.push({ id: "ship_2x2_" + i, type: "2x2", w: 2, h: 2 });
+        }
+        for (var j = 0; j < counts.s21; j++) {
+          list.push({ id: "ship_2x1_" + j, type: "2x1", w: 2, h: 1 });
+        }
+        for (var k = 0; k < counts.s11; k++) {
+          list.push({ id: "ship_1x1_" + k, type: "1x1", w: 1, h: 1 });
+        }
+        return list;
+      }
+
+      function renderHeaders(cols, rows) {
+        var hLayer = document.getElementById("headers-layer");
+        hLayer.innerHTML = "";
+        var boardLeftPct = 5;
+        var boardTopPct = 6;
+        var boardWidthPct = 95;
+        var boardHeightPct = 94;
+        var colW = boardWidthPct / cols;
+        var rowH = boardHeightPct / rows;
+
+        var corner = document.createElement("div");
+        corner.className = "corner-header";
+        hLayer.appendChild(corner);
+
+        for (var c = 0; c < cols; c++) {
+          var ch = document.createElement("div");
+          ch.className = "col-header";
+          ch.style.left = (boardLeftPct + c * colW) + "%";
+          ch.style.width = colW + "%";
+          ch.textContent = ALL_COL_LETTERS[c];
+          hLayer.appendChild(ch);
+        }
+
+        for (var r = 0; r < rows; r++) {
+          var rh = document.createElement("div");
+          rh.className = "row-header";
+          rh.style.top = (boardTopPct + r * rowH) + "%";
+          rh.style.height = rowH + "%";
+          rh.textContent = String(r + 1);
+          hLayer.appendChild(rh);
+        }
+      }
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function playLaserSound(isHit) {
+        if (!soundEnabled) return;
+        try {
+          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+
+          var now = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = isHit ? "sawtooth" : "triangle";
+          osc.frequency.setValueAtTime(isHit ? 1100 : 850, now);
+          osc.frequency.exponentialRampToValueAtTime(isHit ? 140 : 210, now + 0.18);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } catch (err) {}
+      }
+
+      function pickRandomWordTask(shuffledPool, idxRef) {
+        var activeSet = getActiveSet();
+        var pool = (activeSet && activeSet.words && activeSet.words.length > 0)
+          ? activeSet.words
+          : DEFAULT_J_DEMO_WORDS;
+
+        if (idxRef.pos >= shuffledPool.length) {
+          for (var i = 0; i < pool.length; i++) {
+            shuffledPool[i] = pool[i];
+          }
+          for (var j = shuffledPool.length - 1; j > 0; j--) {
+            var k = randInt(0, j);
+            var tmp = shuffledPool[j];
+            shuffledPool[j] = shuffledPool[k];
+            shuffledPool[k] = tmp;
+          }
+          idxRef.pos = 0;
+        }
+        var item = shuffledPool[idxRef.pos++];
+        return { text: item.missing, ans: item.correct };
+      }
+
+      function layoutFleet(cols, rows, fleetList) {
+        for (var globalTry = 0; globalTry < 60; globalTry++) {
+          var gridMap = [];
+          for (var r = 0; r < rows; r++) {
+            var rowArr = [];
+            for (var c = 0; c < cols; c++) rowArr.push(null);
+            gridMap.push(rowArr);
+          }
+
+          var placed = [];
+          var allPlaced = true;
+
+          for (var i = 0; i < fleetList.length; i++) {
+            var spec = fleetList[i];
+            var singlePlaced = false;
+
+            for (var tries = 0; tries < 250; tries++) {
+              var w = spec.w;
+              var h = spec.h;
+              var r0 = randInt(0, rows - h);
+              var c0 = randInt(0, cols - w);
+              var canPlace = true;
+              var coords = [];
+
+              for (var rr = r0; rr < r0 + h; rr++) {
+                for (var cc = c0; cc < c0 + w; cc++) {
+                  if (gridMap[rr][cc] !== null) {
+                    canPlace = false;
+                    break;
+                  }
+                  coords.push({ r: rr, c: cc });
+                }
+                if (!canPlace) break;
+              }
+
+              if (canPlace) {
+                var variants = IMAGE_POOLS[spec.type];
+                var fileName = variants[randInt(0, variants.length - 1)];
+                var shipObj = {
+                  id: spec.id,
+                  type: spec.type,
+                  w: w,
+                  h: h,
+                  r0: r0,
+                  c0: c0,
+                  coords: coords,
+                  hits: 0,
+                  fileName: fileName
+                };
+                for (var k = 0; k < coords.length; k++) {
+                  gridMap[coords[k].r][coords[k].c] = shipObj;
+                }
+                placed.push(shipObj);
+                singlePlaced = true;
+                break;
+              }
+            }
+
+            if (!singlePlaced) {
+              allPlaced = false;
+              break;
+            }
+          }
+
+          if (allPlaced) {
+            return { placed: placed, gridMap: gridMap };
+          }
+        }
+        return { placed: [], gridMap: [] };
+      }
+
+      function updateHud() {
+        var dims = getCurrentDims();
+        var totalCells = 0;
+        var hitTotal = 0;
+        for (var i = 0; i < currentShips.length; i++) {
+          totalCells += currentShips[i].coords.length;
+          hitTotal += currentShips[i].hits;
+        }
+
+        var activeSet = getActiveSet();
+        var wCount = activeSet && activeSet.words ? activeSet.words.length : 0;
+        var setName = activeSet ? activeSet.name : "Szólista";
+
+        document.getElementById("st-hits").textContent = "Találatok: " + hitTotal + " / " + totalCells;
+        document.getElementById("st-shots").textContent = "Lövések: " + shotsCount;
+        document.getElementById("st-playmode").textContent =
+          cfg.playMode === "solo" ? "Önálló gyakorlás (diákmód)" : "Gyakorlás a tanárral";
+        document.getElementById("st-board").textContent =
+          dims.cols + "×" + dims.rows + " • " + DENSITY_LABELS[cfg.density];
+        document.getElementById("st-words").textContent =
+          setName + " (" + wCount + " szó)";
+
+        document.getElementById("hint-text").textContent =
+          cfg.playMode === "solo"
+            ? "Kattints egy mezőre, és írd be a helyesen leírt szót a tüzeléshez!"
+            : "Bal kattintás: lövés • Jobb kattintás a kártyán: helyes szó mutatása";
+
+        if (!roundEnded && totalCells > 0 && hitTotal >= totalCells) {
+          roundEnded = true;
+          document.getElementById("victory-info").textContent =
+            "A teljes flotta megsemmisült " + shotsCount + " lövésből!";
+          setTimeout(function () {
+            document.getElementById("victory-screen").classList.add("visible");
+          }, 700);
+        }
+      }
+
+      function triggerExplosion(r, c, cols, rows) {
+        var fxLayer = document.getElementById("fx-layer");
+        var cellW = 100 / cols;
+        var cellH = 100 / rows;
+
+        var box = document.createElement("div");
+        box.className = "boom-box";
+        box.style.left = (c * cellW) + "%";
+        box.style.top = (r * cellH) + "%";
+        box.style.width = cellW + "%";
+        box.style.height = cellH + "%";
+
+        var img = document.createElement("img");
+        img.src = "images/robbanas.png";
+        img.alt = "";
+        img.onerror = function () {
+          if (box.contains(img)) box.removeChild(img);
+          var fb = document.createElement("div");
+          fb.className = "boom-fallback";
+          box.appendChild(fb);
+        };
+
+        box.appendChild(img);
+        fxLayer.appendChild(box);
+
+        setTimeout(function () {
+          if (box.parentNode) box.parentNode.removeChild(box);
+        }, 760);
+      }
+
+      function fireAtCell(card, hitShip, rowIdx, colIdx, cols, rows) {
+        if (roundEnded || card.classList.contains("shot")) return;
+        card.classList.add("shot");
+        shotsCount++;
+
+        var isHit = Boolean(hitShip);
+        playLaserSound(isHit);
+
+        if (isHit) {
+          triggerExplosion(rowIdx, colIdx, cols, rows);
+          hitShip.hits++;
+          if (hitShip.hits >= hitShip.coords.length) {
+            var shipDom = document.getElementById("dom-" + hitShip.id);
+            if (shipDom) shipDom.classList.add("sunk");
+          }
+        }
+
+        updateHud();
+      }
+
+      var soloModal = document.getElementById("solo-modal");
+      var soloPanel = document.getElementById("solo-panel");
+      var soloInput = document.getElementById("solo-input");
+      var soloFeedback = document.getElementById("solo-feedback");
+
+      function openSoloPrompt(targetObj) {
+        activeSoloTarget = targetObj;
+        document.getElementById("solo-coord").textContent =
+          ALL_COL_LETTERS[targetObj.colIdx] + (targetObj.rowIdx + 1) + " MEZŐ";
+        document.getElementById("solo-question").textContent = targetObj.task.text;
+        soloInput.value = "";
+        soloFeedback.textContent = "";
+        soloModal.classList.add("open");
+        setTimeout(function () {
+          soloInput.focus();
+        }, 30);
+      }
+
+      function closeSoloPrompt() {
+        soloModal.classList.remove("open");
+        activeSoloTarget = null;
+      }
+
+      function normalizeWordForCheck(w) {
+        var trimmed = String(w || "").trim().replace(/\s+/g, " ");
+        return cfg.caseMode === "sensitive" ? trimmed : trimmed.toLocaleLowerCase("hu");
+      }
+
+      function checkSoloAnswer() {
+        if (!activeSoloTarget) return;
+        var raw = soloInput.value.trim();
+        if (raw === "") {
+          soloFeedback.textContent = "Írd be a helyes szót!";
+          soloInput.focus();
+          return;
+        }
+        if (normalizeWordForCheck(raw) === normalizeWordForCheck(activeSoloTarget.task.ans)) {
+          var target = activeSoloTarget;
+          closeSoloPrompt();
+          fireAtCell(
+            target.card,
+            target.hitShip,
+            target.rowIdx,
+            target.colIdx,
+            target.cols,
+            target.rows
+          );
+        } else {
+          soloFeedback.textContent = "Nem pontos, gondold át a helyes írásmódot!";
+          soloPanel.classList.remove("shake");
+          void soloPanel.offsetWidth;
+          soloPanel.classList.add("shake");
+          soloInput.select();
+          soloInput.focus();
+        }
+      }
+
+      document.getElementById("solo-submit").addEventListener("click", checkSoloAnswer);
+      document.getElementById("solo-cancel").addEventListener("click", closeSoloPrompt);
+      soloInput.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          checkSoloAnswer();
+        } else if (ev.key === "Escape") {
+          closeSoloPrompt();
+        }
+      });
+
+      function computeFontSize(cols, textLen) {
+        var base = cols >= 7 ? 22 : (cols === 6 ? 26 : 30);
+        if (textLen >= 12) return Math.max(14, base - 10);
+        if (textLen >= 9) return Math.max(16, base - 7);
+        if (textLen >= 7) return Math.max(18, base - 4);
+        return base;
+      }
+
+      function startBattle() {
+        shotsCount = 0;
+        roundEnded = false;
+        closeSoloPrompt();
+        document.getElementById("victory-screen").classList.remove("visible");
+
+        var dims = getCurrentDims();
+        var cols = dims.cols;
+        var rows = dims.rows;
+        var fleetList = buildFleetList(dims.counts);
+
+        renderHeaders(cols, rows);
+
+        var layout = layoutFleet(cols, rows, fleetList);
+        currentShips = layout.placed;
+
+        var cellW = 100 / cols;
+        var cellH = 100 / rows;
+
+        var shipsLayer = document.getElementById("ships-layer");
+        shipsLayer.innerHTML = "";
+
+        for (var i = 0; i < currentShips.length; i++) {
+          var s = currentShips[i];
+          var shipDiv = document.createElement("div");
+          shipDiv.className = "ship-piece";
+          shipDiv.id = "dom-" + s.id;
+          shipDiv.style.left = (s.c0 * cellW) + "%";
+          shipDiv.style.top = (s.r0 * cellH) + "%";
+          shipDiv.style.width = (s.w * cellW) + "%";
+          shipDiv.style.height = (s.h * cellH) + "%";
+
+          var img = document.createElement("img");
+          img.src = "images/" + s.fileName;
+          img.alt = s.type;
+
+          img.onerror = (function (shipType, containerEl) {
+            return function () {
+              if (this.src.indexOf(shipType + "_01.png") === -1) {
+                this.src = "images/" + shipType + "_01.png";
+              } else {
+                this.style.display = "none";
+                if (!containerEl.querySelector(".missing-img-note")) {
+                  var note = document.createElement("div");
+                  note.className = "missing-img-note";
+                  note.textContent = "images/" + shipType + "_01.png";
+                  containerEl.appendChild(note);
+                }
+              }
+            };
+          })(s.type, shipDiv);
+
+          shipDiv.appendChild(img);
+          shipsLayer.appendChild(shipDiv);
+        }
+
+        var cardsLayer = document.getElementById("cards-layer");
+        cardsLayer.innerHTML = "";
+        cardElements = [];
+
+        var shuffledPool = [];
+        var idxRef = { pos: 999999 };
+
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            (function (rowIdx, colIdx) {
+              var task = pickRandomWordTask(shuffledPool, idxRef);
+              var hitShip = layout.gridMap[rowIdx][colIdx];
+
+              var card = document.createElement("div");
+              card.className = "cover-card";
+              card.style.left = (colIdx * cellW) + "%";
+              card.style.top = (rowIdx * cellH) + "%";
+              card.style.width = cellW + "%";
+              card.style.height = cellH + "%";
+
+              var taskSpan = document.createElement("span");
+              taskSpan.className = "card-task";
+              taskSpan.style.fontSize = computeFontSize(cols, task.text.length) + "px";
+              taskSpan.textContent = task.text;
+
+              card.appendChild(taskSpan);
+
+              card.addEventListener("click", function () {
+                if (roundEnded || card.classList.contains("shot")) return;
+
+                if (cfg.playMode === "solo") {
+                  openSoloPrompt({
+                    card: card,
+                    task: task,
+                    hitShip: hitShip,
+                    rowIdx: rowIdx,
+                    colIdx: colIdx,
+                    cols: cols,
+                    rows: rows
+                  });
+                } else {
+                  fireAtCell(card, hitShip, rowIdx, colIdx, cols, rows);
+                }
+              });
+
+              card.addEventListener("contextmenu", function (ev) {
+                ev.preventDefault();
+                if (cfg.playMode === "solo") return;
+                var fullText = task.text + " → " + task.ans;
+                taskSpan.style.fontSize = computeFontSize(cols, fullText.length) + "px";
+                taskSpan.textContent = fullText;
+              });
+
+              cardsLayer.appendChild(card);
+              cardElements.push(card);
+            })(r, c);
+          }
+        }
+
+        updateHud();
+      }
+
+      document.getElementById("btn-new").addEventListener("click", startBattle);
+      document.getElementById("btn-victory-new").addEventListener("click", startBattle);
+
+      document.getElementById("btn-reveal").addEventListener("click", function () {
+        closeSoloPrompt();
+        for (var i = 0; i < cardElements.length; i++) {
+          cardElements[i].classList.add("shot");
+        }
+      });
+
+      document.getElementById("btn-sound").addEventListener("click", function () {
+        soundEnabled = !soundEnabled;
+        this.textContent = soundEnabled ? "🔊 Hang: BE" : "🔇 Hang: KI";
+      });
+
+      // Beállítások modális
+      var settingsModal = document.getElementById("settings-modal");
+      var playModeSelect = document.getElementById("cfg-playmode");
+      var boardSelect = document.getElementById("cfg-board");
+      var densitySelect = document.getElementById("cfg-density");
+      var caseSelect = document.getElementById("cfg-case");
+
+      function updateFleetPreview() {
+        var bKey = boardSelect.value;
+        var dKey = densitySelect.value;
+        var p = FLEET_PRESETS[bKey];
+        var cnt = p[dKey];
+        var totalSquares = cnt.s22 * 4 + cnt.s21 * 2 + cnt.s11;
+        var maxSquares = p.cols * p.rows;
+        document.getElementById("fleet-preview").innerHTML =
+          "<strong>Flotta ezen a pályán:</strong> " +
+          cnt.s22 + " db Halálcsillag (2×2) • " +
+          cnt.s21 + " db Csillagromboló (2×1) • " +
+          cnt.s11 + " db TIE vadász (1×1) " +
+          "<em>(" + totalSquares + " / " + maxSquares + " mező)</em>";
+      }
+
+      boardSelect.addEventListener("change", updateFleetPreview);
+      densitySelect.addEventListener("change", updateFleetPreview);
+
+      document.getElementById("btn-settings").addEventListener("click", function () {
+        playModeSelect.value = cfg.playMode;
+        boardSelect.value = cfg.boardKey;
+        densitySelect.value = cfg.density;
+        caseSelect.value = cfg.caseMode;
+        updateFleetPreview();
+        settingsModal.classList.add("open");
+      });
+
+      document.getElementById("btn-cancel").addEventListener("click", function () {
+        settingsModal.classList.remove("open");
+      });
+
+      document.getElementById("btn-save").addEventListener("click", function () {
+        cfg.playMode = playModeSelect.value;
+        cfg.boardKey = boardSelect.value;
+        cfg.density = densitySelect.value;
+        cfg.caseMode = caseSelect.value;
+        settingsModal.classList.remove("open");
+        startBattle();
+      });
+
+      // Szólisták és szerkesztő modális
+      var wlModal = document.getElementById("wordlist-modal");
+      var wlRowsBox = document.getElementById("wl-rows-box");
+      var wlSetSelect = document.getElementById("wl-set-select");
+      var editingSetId = wordStore.activeId;
+
+      function renderSetDropdown() {
+        wlSetSelect.innerHTML = "";
+        for (var i = 0; i < wordStore.sets.length; i++) {
+          var st = wordStore.sets[i];
+          var opt = document.createElement("option");
+          opt.value = st.id;
+          opt.textContent = st.name + " (" + st.words.length + " szó)";
+          if (st.id === editingSetId) opt.selected = true;
+          wlSetSelect.appendChild(opt);
+        }
+      }
+
+      function refreshWlRowNumbersAndCount() {
+        var rows = wlRowsBox.querySelectorAll(".wl-row");
+        var validCount = 0;
+        for (var i = 0; i < rows.length; i++) {
+          var idxEl = rows[i].querySelector(".wl-idx");
+          if (idxEl) idxEl.textContent = String(i + 1);
+          var inputs = rows[i].querySelectorAll("input.wl-input");
+          var mVal = inputs[0] ? inputs[0].value.trim() : "";
+          var cVal = inputs[1] ? inputs[1].value.trim() : "";
+          if (mVal && cVal) validCount++;
+        }
+        document.getElementById("wl-count-label").textContent =
+          validCount + " érvényes szó (" + rows.length + " sor)";
+      }
+
+      function appendWordRow(missingVal, correctVal) {
+        var row = document.createElement("div");
+        row.className = "wl-row";
+
+        var idxSpan = document.createElement("span");
+        idxSpan.className = "wl-idx";
+        idxSpan.textContent = String(wlRowsBox.children.length + 1);
+
+        var mInp = document.createElement("input");
+        mInp.type = "text";
+        mInp.maxLength = MAX_WORD_LEN;
+        mInp.className = "wl-input";
+        mInp.placeholder = "Hiányos szó (pl. ha...ó)";
+        mInp.value = String(missingVal || "").slice(0, MAX_WORD_LEN);
+        mInp.addEventListener("input", refreshWlRowNumbersAndCount);
+
+        var cInp = document.createElement("input");
+        cInp.type = "text";
+        cInp.maxLength = MAX_WORD_LEN;
+        cInp.className = "wl-input";
+        cInp.placeholder = "Helyes szó (pl. hajó)";
+        cInp.value = String(correctVal || "").slice(0, MAX_WORD_LEN);
+        cInp.addEventListener("input", refreshWlRowNumbersAndCount);
+
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "wl-del-btn";
+        delBtn.title = "Sor törlése";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", function () {
+          if (wlRowsBox.children.length > 1) {
+            wlRowsBox.removeChild(row);
+            refreshWlRowNumbersAndCount();
+          } else {
+            mInp.value = "";
+            cInp.value = "";
+            refreshWlRowNumbersAndCount();
+          }
+        });
+
+        row.appendChild(idxSpan);
+        row.appendChild(mInp);
+        row.appendChild(cInp);
+        row.appendChild(delBtn);
+        wlRowsBox.appendChild(row);
+        refreshWlRowNumbersAndCount();
+      }
+
+      function populateWordRows(list) {
+        wlRowsBox.innerHTML = "";
+        for (var i = 0; i < list.length; i++) {
+          appendWordRow(list[i].missing, list[i].correct);
+        }
+        if (list.length === 0) {
+          appendWordRow("", "");
+        }
+        refreshWlRowNumbersAndCount();
+      }
+
+      function collectWordRowsFromUi() {
+        var rows = wlRowsBox.querySelectorAll(".wl-row");
+        var out = [];
+        for (var i = 0; i < rows.length; i++) {
+          var inputs = rows[i].querySelectorAll("input.wl-input");
+          var mVal = inputs[0] ? inputs[0].value.slice(0, MAX_WORD_LEN).trim() : "";
+          var cVal = inputs[1] ? inputs[1].value.slice(0, MAX_WORD_LEN).trim() : "";
+          if (mVal && cVal) {
+            out.push({ missing: mVal, correct: cVal });
+          }
+        }
+        return out;
+      }
+
+      function findSetById(id) {
+        for (var i = 0; i < wordStore.sets.length; i++) {
+          if (wordStore.sets[i].id === id) return wordStore.sets[i];
+        }
+        return null;
+      }
+
+      function persistCurrentUiIntoEditingSet() {
+        var targetSet = findSetById(editingSetId);
+        if (!targetSet) return;
+        targetSet.words = collectWordRowsFromUi();
+        saveStore(wordStore);
+      }
+
+      document.getElementById("btn-wordlist").addEventListener("click", function () {
+        editingSetId = wordStore.activeId;
+        renderSetDropdown();
+        var active = getActiveSet();
+        populateWordRows(active ? active.words : DEFAULT_J_DEMO_WORDS);
+        wlModal.classList.add("open");
+      });
+
+      wlSetSelect.addEventListener("change", function () {
+        persistCurrentUiIntoEditingSet();
+        editingSetId = wlSetSelect.value;
+        renderSetDropdown();
+        var nextSet = findSetById(editingSetId);
+        populateWordRows(nextSet ? nextSet.words : []);
+      });
+
+      document.getElementById("btn-set-new").addEventListener("click", function () {
+        persistCurrentUiIntoEditingSet();
+        var name = window.prompt("Add meg az új szólista nevét (pl. 3. osztály – ly/j, vagy Év végi ismétlés):", "Saját szólista " + (wordStore.sets.length + 1));
+        if (!name || !name.trim()) return;
+        var newId = "set_" + Date.now();
+        wordStore.sets.push({
+          id: newId,
+          name: name.trim().slice(0, 80),
+          words: []
+        });
+        editingSetId = newId;
+        saveStore(wordStore);
+        renderSetDropdown();
+        populateWordRows([]);
+      });
+
+      document.getElementById("btn-set-rename").addEventListener("click", function () {
+        var targetSet = findSetById(editingSetId);
+        if (!targetSet) return;
+        var newName = window.prompt("Szólista új neve:", targetSet.name);
+        if (!newName || !newName.trim()) return;
+        targetSet.name = newName.trim().slice(0, 80);
+        saveStore(wordStore);
+        renderSetDropdown();
+      });
+
+      document.getElementById("btn-set-delete").addEventListener("click", function () {
+        if (wordStore.sets.length <= 1) {
+          window.alert("Legalább egy szólistának maradnia kell. Ha ki szeretnéd üríteni a sorokat, használd az „Összes sor törlése” gombot!");
+          return;
+        }
+        var targetSet = findSetById(editingSetId);
+        if (!targetSet) return;
+        if (!window.confirm("Biztosan törlöd ezt a mentett szólistát: „" + targetSet.name + "”?")) return;
+
+        wordStore.sets = wordStore.sets.filter(function (x) { return x.id !== editingSetId; });
+        editingSetId = wordStore.sets[0].id;
+        if (wordStore.activeId === targetSet.id) {
+          wordStore.activeId = editingSetId;
+        }
+        saveStore(wordStore);
+        renderSetDropdown();
+        populateWordRows(wordStore.sets[0].words);
+      });
+
+      document.getElementById("btn-wl-add").addEventListener("click", function () {
+        appendWordRow("", "");
+        wlRowsBox.scrollTop = wlRowsBox.scrollHeight;
+      });
+
+      document.getElementById("btn-wl-add10").addEventListener("click", function () {
+        for (var k = 0; k < 10; k++) {
+          appendWordRow("", "");
+        }
+        wlRowsBox.scrollTop = wlRowsBox.scrollHeight;
+      });
+
+      document.getElementById("btn-wl-clear").addEventListener("click", function () {
+        populateWordRows([]);
+      });
+
+      document.getElementById("btn-wl-demo").addEventListener("click", function () {
+        var defaults = buildDefaultDemoSets();
+        for (var d = 0; d < defaults.length; d++) {
+          var existing = findSetById(defaults[d].id);
+          if (existing) {
+            existing.name = defaults[d].name;
+            existing.words = defaults[d].words;
+          } else {
+            wordStore.sets.unshift(defaults[d]);
+          }
+        }
+        editingSetId = DEMO_J_ID;
+        saveStore(wordStore);
+        renderSetDropdown();
+        populateWordRows(DEFAULT_J_DEMO_WORDS);
+      });
+
+      document.getElementById("btn-wl-export").addEventListener("click", function () {
+        var currentList = collectWordRowsFromUi();
+        if (currentList.length === 0) currentList = DEFAULT_J_DEMO_WORDS;
+        var lines = ["hianyos;helyes"];
+        for (var i = 0; i < currentList.length; i++) {
+          var mEsc = '"' + currentList[i].missing.replace(/"/g, '""') + '"';
+          var cEsc = '"' + currentList[i].correct.replace(/"/g, '""') + '"';
+          lines.push(mEsc + ";" + cEsc);
+        }
+        var targetSet = findSetById(editingSetId);
+        var safeFile = (targetSet ? targetSet.name : "magyar_torpedo_szavak")
+          .toLowerCase()
+          .replace(/[^a-z0-9áéíóöőúüű_-]+/gi, "_")
+          .replace(/^_+|_+$/g, "") || "magyar_torpedo_szavak";
+
+        var bom = "\uFEFF";
+        var blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = safeFile + ".csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      var wlFileInput = document.getElementById("wl-file-input");
+      document.getElementById("btn-wl-import").addEventListener("click", function () {
+        wlFileInput.value = "";
+        wlFileInput.click();
+      });
+
+      wlFileInput.addEventListener("change", function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          var text = String(e.target.result || "").replace(/^\uFEFF/, "");
+          var rawLines = text.split(/\r?\n/);
+          var parsedList = [];
+          for (var i = 0; i < rawLines.length; i++) {
+            var line = rawLines[i].trim();
+            if (!line) continue;
+            var sep = line.indexOf(";") !== -1 ? ";" : (line.indexOf("\t") !== -1 ? "\t" : ",");
+            var parts = line.split(sep);
+            if (parts.length >= 2) {
+              var m = parts[0].replace(/^"|"$/g, "").replace(/""/g, '"').slice(0, MAX_WORD_LEN).trim();
+              var c = parts[1].replace(/^"|"$/g, "").replace(/""/g, '"').slice(0, MAX_WORD_LEN).trim();
+              if (i === 0 && m.toLowerCase() === "hianyos" && c.toLowerCase() === "helyes") continue;
+              if (m && c) parsedList.push({ missing: m, correct: c });
+            }
+          }
+          if (parsedList.length > 0) {
+            populateWordRows(parsedList);
+          }
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+
+      document.getElementById("btn-wl-cancel").addEventListener("click", function () {
+        wlModal.classList.remove("open");
+      });
+
+      document.getElementById("btn-wl-save").addEventListener("click", function () {
+        var collected = collectWordRowsFromUi();
+        if (collected.length === 0) {
+          window.alert("Legalább egy hiányos–helyes szópárt adj meg a játék indításához!");
+          return;
+        }
+        var targetSet = findSetById(editingSetId);
+        if (targetSet) {
+          targetSet.words = collected;
+          wordStore.activeId = targetSet.id;
+        }
+        saveStore(wordStore);
+        wlModal.classList.remove("open");
+        startBattle();
+      });
+
+      startBattle();
+    })();
+  </script>
+</body>
+</html>
